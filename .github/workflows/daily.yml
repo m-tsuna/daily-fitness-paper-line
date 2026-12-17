@@ -61,6 +61,7 @@ jobs:
             # 記録が残らないと、3時間後の実行がもう一度 LINE を送ってしまうため
             for i in 1 2 3; do
               git pull --rebase origin main && git push && exit 0
+              git rebase --abort 2>/dev/null || true   # 重ねる途中で止まっていたら元に戻してから、やり直す
               echo "記録を保存できませんでした（${i}回目）。10秒待ってやり直します"
               sleep 10
             done
