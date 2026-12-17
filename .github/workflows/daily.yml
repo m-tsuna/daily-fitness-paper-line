@@ -1,13 +1,14 @@
-# GitHub Actions に「毎朝 7:17（日本時間）に main.py を動かす」と伝える設定ファイル。
+# GitHub Actions に「3時間ごとに main.py を動かす（送るのは日本時間 7〜21時に1日1回）」と伝える設定ファイル。
 # GitHub のコンピューターで動くので、自分の Mac の電源が切れていても届く。
 name: 毎朝の論文要約
 
 on:
   schedule:
     # 時刻は世界の標準時（UTC）で書く。日本時間は UTC より9時間進んでいる
-    # （GitHub が混んでいると、数分〜30分ほど遅れて始まることがある。毎時0分は特に混むので17分にした）
-    - cron: "17 22 * * *"   # 日本時間 7:17（本番）
-    - cron: "17 1 * * *"    # 日本時間 10:17（予備：本番で送れなかった日だけ送る）
+    # （毎時0分は特に混むので17分にした）
+    # GitHub が混むと半日ほど遅れて始まる（2026-12 は9〜18時間）。そこで3時間ごとに動かし、
+    # main.py が「日本時間 7〜21時の間で、今日まだ送っていないとき」だけ送る。それ以外の回は何もせず終わる
+    - cron: "17 1,4,7,10,13,16,19,22 * * *"   # 日本時間 10:17・13:17・16:17・19:17・22:17・1:17・4:17・7:17
   # GitHub の画面（Actions タブの「Run workflow」）や `gh workflow run daily.yml` で、今すぐ動かせるようにする
   workflow_dispatch:
 
@@ -15,12 +16,20 @@ on:
 permissions:
   contents: write
 
+# 同時に2つ動かさない（遅れた実行がまとめて始まっても、1つずつ順番に動く。2通届くのを防ぐ）
+concurrency:
+  group: daily-send
+  cancel-in-progress: false
+
 jobs:
   send:
     runs-on: ubuntu-latest
     steps:
       # 1. このリポジトリのファイル（main.py・これまでの記録など）を取ってくる
+      #    ref: main で、動き始めた時点の最新の記録（sent.json）を取る（遅れて始まった実行が古い記録を見ないように）
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       # 2. Python を用意して、ライブラリを入れる
       - uses: actions/setup-python@v5
@@ -48,5 +57,14 @@ jobs:
             echo "記録に変わりはありません"
           else
             git commit -m "記録を追加（$(TZ=Asia/Tokyo date +%Y-%m-%d)）"
-            git push
+            # 動いている間に main が進んでいたら（PR のマージなど）、最新に重ねてから送る。3回まで試す
+            # 記録が残らないと、3時間後の実行がもう一度 LINE を送ってしまうため
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && exit 0
+              git rebase --abort 2>/dev/null || true   # 重ねる途中で止まっていたら元に戻してから、やり直す
+              echo "記録を保存できませんでした（${i}回目）。10秒待ってやり直します"
+              sleep 10
+            done
+            echo "::error::記録（sent.json）を保存できませんでした → 次の実行で同じ日にもう1通届くかもしれません。Actions の記録を見てください"
+            exit 1
           fi

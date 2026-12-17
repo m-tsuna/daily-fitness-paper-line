@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 動かし方（コマンド）
 - `python main.py --dry-run` LINE に送らず文を表示（記録もしない）。`--weekday 0〜6` で曜日のテーマを指定
 - `python main.py` 本当に送る（今日もう送っていれば何もしない）
-- `pytest -q` 単体テスト（通信しない）。1つだけなら `pytest tests/test_main.py -k 予備`
+- `pytest -q` 単体テスト（通信しない）。1つだけなら `pytest tests/test_main.py -k 夜間`
 - `GEMINI_MODELS=no-such-model python main.py --dry-run` AI が使えないときの動きを試す
 - `HTTPS_PROXY=http://127.0.0.1:9 python main.py --dry-run` 通信できないときを試す
 - `python evaluate.py --pmids 番号,番号` 指定した論文だけでまとめテスト（関連する研究の確認用）
@@ -22,12 +22,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 処理の流れ（複数のファイルにまたがる所）
 - `main.py`：今日送った？（`history.sent_today`）→ `pubmed.candidates()` が候補を1本ずつ渡す → `summarize.summarize()` → `summarize.is_useful()` で3つの用途とも「この論文からは言えません」なら飛ばして次（最大 `MAX_SUMMARIES` 本。タイトルが英語のまま＝`UNTRANSLATED` も飛ばす）→ やり方が書かれていなければ（`no_method`）`related.find()` で関連する別の研究を探して添える（見つからなくても送る）→ `message.build()` → `line_send.send()` → `history.add()`
 - 曜日のテーマと検索の言葉は `config.TOPICS`。テーマごとの `steps` で探す期間・研究の種類で絞るかを変えられる（無ければ `SEARCH_STEPS`）
-- 「今日」は日本時間で数える（Actions は UTC）。cron は 7:17（本番）と 10:17（予備）
+- 「今日」は日本時間で数える（Actions は UTC）。cron は3時間ごと。送るのは日本時間 7〜21時（`config.SEND_HOURS`）でその日まだ送っていないときだけ（2026-12 に定期実行が9〜18時間遅れ、0〜2時に届いた）
 - `sent.json` は Actions がコミットして保存する。`"skipped": true` は使えないので飛ばした論文（送ったことにはならないが、次から候補にしない）
 - 終わりの番号：送れなかったら 1（Actions が赤くなる）
 
 ## コードの書き方・守るルール
-- **AI が駄目でも英語のまま送らない**（本人の指摘：「翻訳なしでもらっても読めない」）。待ってやり直し → 次のモデル → それでも駄目なら番号1で終わり、予備の実行に任せる
+- **AI が駄目でも英語のまま送らない**（本人の指摘：「翻訳なしでもらっても読めない」）。待ってやり直し → 次のモデル → それでも駄目なら番号1で終わり、3時間後の実行に任せる
 - 要約は要旨にあることだけ。こじつけそうな用途は `summarize.NOT_APPLICABLE` と書かせる。ただし厳しすぎると全部飛ばされるので、控えめな言い方（「〜の参考になります」）は認めている
 - LINE の文は1行目からタイトルの日本語訳（言い換えず直訳。見出しや日付の行は付けない。本人の希望）。並びは 結論 → どんな実験か → 結果 → 現場での使い方。結果には効果が出た条件（期間・タイミング）を必ず入れる（結論だけだと「結局いつ飲めばいい？」が残った）
 - 文末はです・ます。専門用語はトレーナーが普段使う日本語に

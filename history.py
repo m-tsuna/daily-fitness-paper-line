@@ -2,7 +2,7 @@
 
 記録の形：[{"date": "2026-11-19", "pmid": "12345678", "topic": "ボディビル", "title": "..."}, ...]
 - 同じ論文を2回送らないため（pmid を見る。"skipped": true は、使えないので飛ばした論文）
-- 同じ日に2回送らないため（date を見る。7時17分に送れた日は、10時17分の予備の実行では送らない）
+- 同じ日に2回送らないため（date を見る。3時間ごとに動くが、送れた日はそのあとの実行では送らない）
 """
 
 import json
@@ -22,6 +22,11 @@ def load(path):
 def sent_today(records, today):
     """今日もう送ったか。today は "2026-11-19" の形の文字。"""
     return any(r.get("date") == today and not r.get("skipped") for r in records)
+
+
+def skipped_today(records, today):
+    """今日「使えない」と飛ばした論文の本数（1日に AI に頼みすぎないため）。"""
+    return sum(1 for r in records if r.get("date") == today and r.get("skipped"))
 
 
 def sent_pmids(records):
