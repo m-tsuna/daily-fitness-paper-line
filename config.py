@@ -54,6 +54,9 @@ STRONG_TYPES = '(randomized controlled trial[pt] OR meta-analysis[pt] OR systema
 # 最近のものを優先し、見つからなければ期間を広げる（ボディビルは論文が少ないので、1年まで広げる）
 SEARCH_STEPS = [(30, True), (30, False), (90, True), (90, False), (365, True), (365, False)]
 SEARCH_MAX = 20          # 1回の検索で番号を取る本数
+# LINE を送ってよい時間（日本時間。開始の時〜終わりの時の手前まで）。夜間・早朝は送らない（本人の希望 2026-12-18）
+# GitHub の定期実行は半日ほど遅れることがあり、前の日の分が夜中に動いて 0〜2時に届いていた
+SEND_HOURS = (7, 21)     # 7:00〜20:59
 MAX_SUMMARIES = 3        # 「現場で使えない」論文を飛ばして、AI に要約を頼む本数の上限（AI の無料枠を使いすぎないため）
 HTTP_TIMEOUT = 30        # 通信の返事を待つ秒数
 PUBMED_INTERVAL = 0.4    # PubMed に続けて問い合わせるときにあける秒数（鍵なしは1秒に3回まで。2026-11-18 に連続で HTTP 429）

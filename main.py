@@ -61,7 +61,12 @@ def main(argv=None, now=None, sleep=None):
 
     records = history.load(config.SENT_FILE)
     if not args.dry_run and history.sent_today(records, today):
-        log("✅ 今日の論文はもう送ってあります（予備の実行なので、何もせず終わります）")
+        log("✅ 今日の論文はもう送ってあります（何もせず終わります）")
+        return 0
+    start, end = config.SEND_HOURS
+    if not args.dry_run and not start <= now.hour < end:
+        # 夜間・早朝は送らない。番号0で終わる（赤い×にしない）。送ってよい時間に入った次の実行で送る
+        log(f"🌙 いまは {now:%H:%M}。LINE を送るのは {start}時〜{end}時の間だけなので、何もせず終わります")
         return 0
 
     # 鍵を確かめる（中身は表示しない）
@@ -83,7 +88,7 @@ def main(argv=None, now=None, sleep=None):
             result = summarize.summarize(gemini_key, candidate, log, **kwargs)
             if result is None:
                 fail("AI（Gemini）が混んでいて、日本語の要約を作れませんでした。英語のままでは送りません"
-                     " → 10時17分の予備の実行でもう一度試します（手で試すなら、少し時間をおいて動かしてください）")
+                     " → 3時間ごとの次の実行でもう一度試します（手で試すなら、少し時間をおいて動かしてください）")
             tried += 1
             if result == summarize.UNTRANSLATED:
                 log("  → タイトルを日本語にできなかったので、この論文は飛ばします")
