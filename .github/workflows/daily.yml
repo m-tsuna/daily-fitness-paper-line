@@ -16,12 +16,20 @@ on:
 permissions:
   contents: write
 
+# 同時に2つ動かさない（遅れた実行がまとめて始まっても、1つずつ順番に動く。2通届くのを防ぐ）
+concurrency:
+  group: daily-send
+  cancel-in-progress: false
+
 jobs:
   send:
     runs-on: ubuntu-latest
     steps:
       # 1. このリポジトリのファイル（main.py・これまでの記録など）を取ってくる
+      #    ref: main で、動き始めた時点の最新の記録（sent.json）を取る（遅れて始まった実行が古い記録を見ないように）
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       # 2. Python を用意して、ライブラリを入れる
       - uses: actions/setup-python@v5

@@ -121,3 +121,11 @@ def test_夜間でも送らない試し_dry_run_は動く(env, monkeypatch, caps
     monkeypatch.setattr(summarize, "summarize", lambda *a, **k: GOOD)
     assert main.main(["--dry-run"], now=NOW.replace(hour=2)) == 0
     assert "送る文" in capsys.readouterr().out and env == []
+
+
+def test_準備中に21時を過ぎたら送らない(env, monkeypatch):
+    # 20:58 に始まり、AI の待ちで 21:05 になったら送らない（記録もしない）
+    monkeypatch.setattr(summarize, "summarize", lambda *a, **k: GOOD)
+    times = iter([NOW.replace(hour=20, minute=58), NOW.replace(hour=21, minute=5)])
+    assert main.main([], clock=lambda: next(times)) == 0
+    assert env == [] and history.load(config.SENT_FILE) == []
