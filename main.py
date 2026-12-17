@@ -77,6 +77,10 @@ def main(argv=None, now=None, sleep=None, clock=None):
         log(f"🌙 いまは {now:%H:%M}。LINE を送るのは {start}時〜{end}時の間だけなので、何もせず終わります")
         return 0
 
+    if not args.dry_run and history.skipped_today(records, today) >= config.MAX_SKIPPED_PER_DAY:
+        log(f"💤 今日はもう {config.MAX_SKIPPED_PER_DAY} 本見て、現場に使える論文がありませんでした → 今日はお休みにし、明日ふつうに送ります")
+        return 0
+
     # 鍵を確かめる（中身は表示しない）
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     line_token = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "").strip()

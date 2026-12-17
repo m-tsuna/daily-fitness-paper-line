@@ -24,6 +24,11 @@ def sent_today(records, today):
     return any(r.get("date") == today and not r.get("skipped") for r in records)
 
 
+def skipped_today(records, today):
+    """今日「使えない」と飛ばした論文の本数（1日に AI に頼みすぎないため）。"""
+    return sum(1 for r in records if r.get("date") == today and r.get("skipped"))
+
+
 def sent_pmids(records):
     """これまでに送った論文の番号の集まり。"""
     return {r.get("pmid") for r in records}

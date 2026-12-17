@@ -57,5 +57,13 @@ jobs:
             echo "記録に変わりはありません"
           else
             git commit -m "記録を追加（$(TZ=Asia/Tokyo date +%Y-%m-%d)）"
-            git push
+            # 動いている間に main が進んでいたら（PR のマージなど）、最新に重ねてから送る。3回まで試す
+            # 記録が残らないと、3時間後の実行がもう一度 LINE を送ってしまうため
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && exit 0
+              echo "記録を保存できませんでした（${i}回目）。10秒待ってやり直します"
+              sleep 10
+            done
+            echo "::error::記録（sent.json）を保存できませんでした → 次の実行で同じ日にもう1通届くかもしれません。Actions の記録を見てください"
+            exit 1
           fi

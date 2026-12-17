@@ -129,3 +129,14 @@ def test_準備中に21時を過ぎたら送らない(env, monkeypatch):
     times = iter([NOW.replace(hour=20, minute=58), NOW.replace(hour=21, minute=5)])
     assert main.main([], clock=lambda: next(times)) == 0
     assert env == [] and history.load(config.SENT_FILE) == []
+
+
+def test_今日もう6本飛ばしていたら_AI_を使わずお休み(env, monkeypatch):
+    # 使える論文が無い日に、3時間ごとの実行が AI を使い続けないようにする
+    calls = []
+    monkeypatch.setattr(summarize, "summarize", lambda *a, **k: calls.append(1) or GOOD)
+    for i in range(config.MAX_SKIPPED_PER_DAY):
+        history.add(config.SENT_FILE, history.load(config.SENT_FILE), "2026-11-19", "ボディビル",
+                    dict(PAPER, pmid=f"s{i}"), skipped=True)
+    assert main.main([], now=NOW) == 0
+    assert calls == [] and env == []
