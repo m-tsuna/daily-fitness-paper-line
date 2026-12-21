@@ -210,5 +210,18 @@
   "pmid": "43200418",
   "topic": "新しい論文から",
   "title": "Minimal dose resistance training in middle-aged and elderly women: Neuromuscular and functional capacity responsiveness."
+ },
+ {
+  "date": "2026-12-21",
+  "pmid": "43071379",
+  "topic": "トレーニング",
+  "title": "ABBV-CLS-7262 in Amyotrophic Lateral Sclerosis: A Randomized Clinical Trial.",
+  "skipped": true
+ },
+ {
+  "date": "2026-12-21",
+  "pmid": "43200438",
+  "topic": "トレーニング",
+  "title": "Effects of ultrasound-guided percutaneous nerve stimulation (PENS) of the common peroneal nerve and neuromuscular exercise program in the management of chronic ankle instability: A randomized clinical trial."
  }
 ]
